@@ -1,0 +1,24 @@
+{
+  "name": "tenderly-demo-incident-binance-7702-01-preparation",
+  "private": true,
+  "type": "module",
+  "description": "Binance 7702 incident, act 1: freeze drill, param scenarios, reachable capacity and the pre-sign policy on Virtual Environments.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "demo": "tsx run.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "chalk": "^5.3.0",
+    "dotenv": "^16.4.5",
+    "ethers": "^6.13.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.7.4",
+    "tsx": "^4.19.1",
+    "typescript": "^5.6.2"
+  }
+}
