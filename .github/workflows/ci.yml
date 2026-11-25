@@ -1,4 +1,4 @@
-# Typechecks the three demos and checks the lib copies on every pull request. Needs no secret.
+# Checks the lib copies and typechecks the scripts and the demos on every pull request. Needs no secret.
 # Actions are pinned to commit SHAs; the comment names the tag.
 name: CI
 
@@ -16,31 +16,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  shared-lib:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
-      - run: node scripts/sync-shared.mjs --check
-
-  typecheck:
+  check:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        example:
-          - incident-cases/binance-7702/01-preparation
-          - incident-cases/binance-7702/02-detection
-          - incident-cases/binance-7702/03-reaction
-    defaults:
-      run:
-        working-directory: examples/${{ matrix.example }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -49,6 +27,6 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-          cache-dependency-path: examples/${{ matrix.example }}/package-lock.json
       - run: npm ci --no-audit --no-fund
-      - run: npm run typecheck
+      # lib copies in sync, then typecheck the root scripts and lib, and each demo
+      - run: npm run check

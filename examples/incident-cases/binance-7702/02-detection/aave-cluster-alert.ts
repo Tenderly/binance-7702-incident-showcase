@@ -6,7 +6,7 @@
 // exists, else the reserves in shared/aave.json, always checked against the fork's live list. Then the rest of the
 // exploiter's transactions run against the frozen market.
 //
-// The Tenderly alert. The same rule as a real alert on the Aave Pool (blocklisted callers), created through the API
+// The Tenderly alert (not shipped yet, run.ts doesn't call it). The same rule as a real alert on the Aave Pool (blocklisted callers), created through the API
 // and checked against the real mainnet transactions with POST /test-alerts, for two lists: the addresses known at
 // 20:25 (hub and attacker) and the fund-flow list in cluster.csv. The alerts are created disabled, so nothing is
 // delivered, and deleted at the end unless --keep. Needs a delivery channel (TENDERLY_DELIVERY_CHANNEL_ID or the
@@ -42,7 +42,7 @@ export async function localReplay(): Promise<ClusterResult> {
     if ((await p.getBlock("latest"))!.timestamp < t.timestamp) await setNextBlockTimestamp(p, t.timestamp);
     const r = await send(p, { from: t.from, to: t.to, data: t.data, value: BigInt(t.value), gas: 3_000_000 });
     replay.push([t.label, r.ok ? "ok" : r.error ?? "reverted"]);
-    event(utcOfBlock(t.block), r.block ?? "", r.ok ? "tx" : "FAIL", `${t.label}${r.ok ? "" : `  reverts ${r.error}`}`);
+    event(utcOfBlock(t.block), r.block ?? "", r.ok ? "tx" : "revert", `${t.label}${r.ok ? "" : `  reverts ${r.error}`}`);
     const label = members.get(t.from.toLowerCase());
     if (r.ok && label && alertAt === null) {
       alertAt = utcOfBlock(t.block);

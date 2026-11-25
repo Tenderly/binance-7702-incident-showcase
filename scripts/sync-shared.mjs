@@ -2,11 +2,11 @@
 // the repo. Edit the source, never a copy, then run `node scripts/sync-shared.mjs`.
 //
 // Two sources, every file to every demo of the case:
-//   lib/                                       tenderly.ts, log.ts and aave.ts, usable by any demo
+//   lib/                                       tenderly.ts, run.ts, log.ts and aave.ts, usable by any demo
 //   examples/incident-cases/<case>/shared/lib  what is specific to that incident
 // A demo is a folder with a package.json directly inside a case folder.
 // `--check` changes nothing and exits 1 when a copy is missing or differs; CI runs it on every pull request.
-import { copyFileSync, existsSync, readFileSync, readdirSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -28,6 +28,7 @@ function sync(sourceDir, file, target) {
   if (check) {
     problems.push(`${relative(ROOT, target)} ${exists ? "differs from" : "is missing, copy"} ${relative(ROOT, join(sourceDir, file))}`);
   } else {
+    mkdirSync(dirname(target), { recursive: true });
     copyFileSync(join(sourceDir, file), target);
     copied++;
   }

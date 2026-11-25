@@ -1,13 +1,14 @@
 /**
- * What the three demos share: flags, environments they create and delete, the timeline log line, the report file
- * and the RESULT line.
+ * What every demo shares: flags, environments it creates and deletes, the timeline log line, the report file
+ * (out/report.json), the RESULT line and the exit code (0 pass, 1 a check failed, 2 setup error).
  *
  * Shared flags:
+ *   --json       NDJSON events on stdout, the human log on stderr (see log.ts)
  *   --only a,b   run only these steps (each demo lists its step names in its README)
  *   --keep       keep the environments after a passing run (a failing run always keeps them, to debug)
  *   --separate   one environment per branch of a scenario instead of snapshot and revert on one fork
  *   --env file   read credentials from this .env instead of the repo-root one
- *   --config f   a JSON config over the defaults in shared/ (see lib/incident.ts)
+ *   --config f   a JSON config over the defaults in the case's shared/ folder
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -16,10 +17,13 @@ import { config as dotenv } from "dotenv";
 import type { JsonRpcProvider } from "ethers";
 import * as log from "./log.js";
 import {
-  createEnvironment, credentials, deleteEnvironment, environmentUrl, providerFor, revert, runSlug, snapshot,
-  transactionsUrl, txUrl,
+  createEnvironment, credentials, deleteEnvironment, environmentUrl, isSetupError, providerFor, revert, runSlug,
+  snapshot, transactionsUrl, txUrl,
   type Credentials, type Environment, type Network,
 } from "./tenderly.js";
+
+// An error while the modules load (a bad address in the config, an unreadable file) is a setup error: exit 2.
+process.on("uncaughtException", (err) => process.exit(log.fatal(err)));
 
 // ---- flags ----------------------------------------------------------------------------------------
 
@@ -51,11 +55,13 @@ export interface Fork {
 
 const created: Array<{ c: Credentials; env: Environment; label: string }> = [];
 export const links: Array<[string, string]> = [];
+/** The case name before each environment's label in the dashboard, from the run title ("Binance 7702 incident"). */
+let envPrefix = "Tenderly demo";
 
 /** A new environment with one or more networks. It is deleted at the end of a passing run unless --keep. */
 export async function newEnvironment(label: string, slug: string, networks: Array<{ networkId: number; chainId: number; block?: number }>): Promise<Environment> {
   const c = credentials();
-  const env = await createEnvironment(c, { displayName: `Binance 7702 · ${label}`, slug: runSlug(slug), networks });
+  const env = await createEnvironment(c, { displayName: `${envPrefix} · ${label}`, slug: runSlug(slug), networks });
   created.push({ c, env, label });
   return env;
 }
@@ -124,52 +130,70 @@ export async function branches<T>(
  */
 export function event(utc: string, demoBlock: number | string | null, tag: string, msg: string): void {
   const block = typeof demoBlock === "number" ? num(demoBlock) : (demoBlock ?? "");
-  const color = /ALERT|FAIL/.test(tag) ? log.bad : /ok|tx/.test(tag) ? log.pass : (s: string) => s;
-  log.line(`${log.dim(utc.padEnd(15))} ${block.padEnd(12)} ${color((tag ? `[${tag}]` : "").padEnd(8))} ${msg}`);
+  log.line(`${log.dim(utc.padEnd(15))} ${block.padEnd(12)} ${log.paint(tag, (tag ? `[${tag}]` : "").padEnd(8))} ${msg}`);
+  log.emit({ type: "event", step: log.currentStep(), status: tag ? tag.toLowerCase() : "info", utc, block, msg });
 }
 
 // ---- report, links, result ----------------------------------------------------------------------------
 
 const OUT = join(process.cwd(), "out");
+const json = (data: unknown): string => JSON.stringify(data, (_, v) => (typeof v === "bigint" ? v.toString() : v), 2);
+let reportData: Record<string, unknown> = {};
 
-/** Write out/<name>.json (bigint as strings) and print the [file] line. */
+/**
+ * Write out/<name>.json (bigint as strings) and print the [file] line. out/report.json gets the run's result added
+ * at the end: {"result": {status, exitCode, summary, seconds, environments, links}, ...the steps}.
+ */
 export function save(name: string, report: unknown): void {
   const path = join(OUT, `${name}.json`);
   mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, JSON.stringify(report, (_, v) => (typeof v === "bigint" ? v.toString() : v), 2));
+  writeFileSync(path, json(report));
+  if (name === "report" && report && typeof report === "object") reportData = report as Record<string, unknown>;
   log.file(`out/${name}.json`);
 }
 
-async function finish(pass: boolean): Promise<void> {
+/** Delete or keep the environments. Returns what was kept, for the report. */
+async function finish(pass: boolean): Promise<{ environments: "deleted" | "kept" | "none"; links: Array<{ label: string; url: string }> }> {
   const keep = has("keep") || !pass;
   if (keep) {
     for (const e of created) links.push([e.label, environmentUrl(e.c, e.env)]);
     for (const [name, url] of links) log.link(name, url);
     if (created.length) log.note(`${created.length} environment(s) kept${pass ? "" : " because the run failed"}. Delete them in the dashboard when done.`);
-    return;
+    return { environments: created.length ? "kept" : "none", links: links.map(([label, url]) => ({ label, url })) };
   }
   if (created.length === 0) for (const [name, url] of links) log.link(name, url);
   for (const e of created) {
     await deleteEnvironment(e.c, e.env.id).catch((err: Error) => log.warn(`delete ${e.label}: ${err.message}`));
   }
   if (created.length) log.note(`${created.length} environment(s) deleted. Run with --keep to keep them and their transaction links.`);
+  return { environments: created.length ? "deleted" : "none", links: created.length ? [] : links.map(([label, url]) => ({ label, url })) };
 }
 
-/** Run a demo: the function returns pass and the RESULT summary. Exit code 0 on PASS, 1 on FAIL. */
+/** Print the RESULT line, write out/report.json with the result in it, exit. */
+async function end(pass: boolean, summary: string, setup = false): Promise<never> {
+  log.blank();
+  const kept = await finish(pass);
+  const status = pass ? "pass" : setup ? "setup_error" : "fail";
+  const exitCode = pass ? log.EXIT.pass : setup ? log.EXIT.setup : log.EXIT.failed;
+  mkdirSync(OUT, { recursive: true });
+  writeFileSync(join(OUT, "report.json"), json({ result: { status, exitCode, summary, seconds: log.elapsed(), ...kept }, ...reportData }));
+  process.exit(log.result(pass, summary, { report: "out/report.json", ...kept }, setup));
+}
+
+/**
+ * Run a demo: the function returns pass and the RESULT summary. Exit code 0 on PASS, 1 when a check failed or the
+ * demo stopped on an error, 2 when it stopped on a setup error (credentials, permissions, the API).
+ */
 export function main(title: string, subtitle: string, steps: number, fn: () => Promise<[boolean, string]>, timeline = true): void {
+  envPrefix = title.split("|")[0].trim();
   log.run(title, subtitle, steps);
   if (timeline) log.note("real UTC time on the left, the block on the environment next to it");
   fn().then(
-    async ([pass, summary]) => {
-      log.blank();
-      await finish(pass);
-      process.exit(log.result(pass, summary));
-    },
-    async (err) => {
+    ([pass, summary]) => end(pass, summary),
+    (err) => {
+      const setup = isSetupError(err);
       log.fail(err instanceof Error ? err.message : String(err));
-      log.blank();
-      await finish(false);
-      process.exit(log.result(false, "stopped, see the [FAIL] line"));
+      return end(false, setup ? "setup error, see the [FAIL] line" : "stopped, see the [FAIL] line", setup);
     },
   );
 }

@@ -1,0 +1,17 @@
+# Binance 7702 incident showcase
+
+> The 29 October 2026 Binance hot wallet drain through an EIP-7702 delegation, and Aave's response, replayed on
+> Tenderly Virtual Environments in three TypeScript demos: preparation, detection and reaction.
+
+Instructions for AI agents are in AGENTS.md. Read it first.
+
+## Docs
+
+- [AGENTS.md](AGENTS.md): setup, run commands, expected results, JSON output, exit codes, rules for agents
+- [README.md](README.md): the incident, the three stages, how to run it
+- [Case README](examples/incident-cases/binance-7702/README.md): the incident, the timeline, flags, config and full results
+- [Config schema](examples/incident-cases/binance-7702/shared/config.schema.json): the --config file's fields
+
+## Optional
+
+- [Run skill](.claude/skills/run-incident-demo/SKILL.md): preflight, run and read results as JSON

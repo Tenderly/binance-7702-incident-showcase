@@ -1,49 +1,93 @@
 # Binance 7702 incident showcase
 
-The 29 October 2026 Binance hot wallet drain through an EIP-7702 delegation, and Aave's freeze, replayed on Tenderly
-Virtual Environments in three acts: preparation, detection and reaction. The story, the timeline and the results are
-in [`examples/incident-cases/binance-7702`](examples/incident-cases/binance-7702/).
+On 29 October 2026 an attacker got into Binance's wallet signing service and used it to sign an EIP-7702 delegation
+for one of Binance's hot wallets. Four minutes later the wallet was swept of 167,464 ETH. Within the hour, part of
+the stolen USDT was posted on Aave V3 as collateral to borrow 19,762 WETH, before Aave froze its markets.
 
-## Configuration
+This repo replays that day on [Tenderly Virtual Environments](https://docs.tenderly.co/virtual-environments/overview),
+forked from mainnet at the blocks where it happened. At each point it asks three questions. What could have been
+ready? What would have fired? What happens when someone acts?
 
-Node 22 or later, and a Tenderly account with a project and an access key. Copy `.env.example` to `.env` at the repo
-root and fill it in:
+## Incident response in three stages
 
-```bash
-TENDERLY_ACCESS_KEY=...   # Dashboard > Account Settings > Authorization
-TENDERLY_ACCOUNT=...      # the slugs in dashboard.tenderly.co/{account}/{project}
-TENDERLY_PROJECT=...
+```mermaid
+flowchart LR
+  subgraph P["1 · Preparation: before the incident"]
+    P1["Rehearse the emergency freeze<br/>on a fork of today's chain"]
+    P2["Test proposed risk rules<br/>against real attack transactions"]
+    P3["Size what an attacker<br/>could still take"]
+  end
+  subgraph D["2 · Detection: in the same block"]
+    D1["Watch your own wallets<br/>for unexpected delegations"]
+    D2["Watch the protocol<br/>for flagged addresses"]
+  end
+  subgraph R["3 · Reaction: minutes to days"]
+    R1["Contain<br/>halt, revoke, freeze"]
+    R2["Assess<br/>exposure and the attacker's position"]
+    R3["Stabilize<br/>rates and caps"]
+    R4["Recover<br/>reopen safely, check who is affected"]
+  end
+  P1 -- "freeze bundle ready to sign" --> R1
+  D1 -- "alert" --> R1
+  D2 -- "alert" --> R1
+  R1 --> R2 --> R3 --> R4
+  R4 -. "lessons learned" .-> P
 ```
+
+Each box is a step you can run here. The repo has one demo per stage.
+
+### 1. Preparation: what could have been ready
+
+- **Freeze drill.** The guardian's emergency freeze is rehearsed on a fork of the current chain, on Ethereum and
+  Arbitrum. The result is a tested bundle of Safe transactions that is ready to sign.
+- **Risk rules.** Four borrow limits and caps, based on proposals from Aave's forum, are replayed against the
+  exploiter's real transactions. Each one cuts the 19,762 WETH, and two cut it to zero.
+- **Reachable capacity.** With the USDT that was still unfrozen, the attacker could have borrowed up to 232,689 WETH
+  under the caps of that day.
+
+### 2. Detection: what would have fired
+
+- **Delegation watch (exchange side).** A per-block check flags the hot wallet's delegation in the same block it
+  lands. Sweep 1 came 3.4 minutes later. Acting in that window keeps 167,445 ETH in the wallet. The real revoke took
+  almost four hours.
+- **Cluster alert (protocol side).** An alert on addresses from the attacker's fund flow fires on the exploiter's
+  first Aave deposit. If the freeze bundle is pre-signed, it lands before any borrow, and 0 WETH goes out instead of
+  19,762.
+
+### 3. Reaction: the runbook as code
+
+- **Contain:** freeze the affected markets and confirm that repay, withdraw and liquidation still work.
+- **Assess:** $44.6M of debt against $60M of USDT at health factor 1.05, with four ways to handle the position
+  compared.
+- **Stabilize:** the next day's rate and cap changes, then a race of suppliers withdrawing. The first three get
+  everything, and the ones after them get little or nothing.
+- **Recover:** checks before reopening flag the exploiter's borrow power, and one address's coverage is followed
+  through every step.
+
+## What the replay assumes
+
+The replay shows what was possible, not what happened. The response in 2a lands within minutes, and the freeze
+bundle in 2b is pre-signed. The replay covers Aave V3 on Ethereum and Arbitrum only. The full list is in the
+[case README](examples/incident-cases/binance-7702/README.md#what-the-replay-assumes).
 
 ## Run it
 
+You need Node 22 or later and a Tenderly account with an access key. Copy `.env.example` to `.env` and fill in the
+three values, then:
+
 ```bash
-cd examples/incident-cases/binance-7702
-
-cd 01-preparation && npm install && npm run demo     # freeze drill, param scenarios, reachable capacity, pre-sign policy
-cd ../02-detection && npm install && npm run demo    # delegation watch and sweep replay, Aave cluster alert
-cd ../03-reaction && npm install && npm run demo     # contain, exposure, exploiter position, stabilize, reopen, downstream
-
-npm run demo -- --address 0xvault... --price 2440 --top 5   # inside 03-reaction, any wallet or vault
+npm install
+npm run doctor      # checks your setup
+npm run demo:all    # all three stages, about 6 minutes
 ```
 
-Flags, config and the expected results are in the [case README](examples/incident-cases/binance-7702/README.md).
+Each demo prints the timeline as it replays it and ends with a PASS or FAIL line. Flags, config and the full results
+are in the [case README](examples/incident-cases/binance-7702/README.md).
 
-## Layout
+## More
 
-```txt
-lib/                                  tenderly.ts, log.ts, aave.ts: usable by any Aave demo
-examples/incident-cases/binance-7702/
-  README.md                           the story, the timeline, how to run it, the results
-  shared/                             incident data, the timeline, and incident code in shared/lib
-  01-preparation/
-  02-detection/
-  03-reaction/
-scripts/sync-shared.mjs               copies lib/ and shared/lib into each demo's lib/
-```
-
-Each demo folder works on its own when copied out of the repo, so its `lib/` holds copies. Edit `lib/` or
-`shared/lib`, then run `node scripts/sync-shared.mjs`. CI fails when a copy differs.
+- [Case README](examples/incident-cases/binance-7702/README.md): the timeline, every step's results, flags and config
+- [AGENTS.md](AGENTS.md): for AI coding agents setting this up or changing it
 
 ## License
 

@@ -2,7 +2,7 @@
 // Copies checkDelegation from delegation-watch.ts into actions/delegation-watch.action.js (TypeScript stripped with the
 // compiler), with the wallets from HOT_WALLETS and the allowlist from DELEGATE_ALLOWLIST, then waits for its first runs.
 // It runs on every block until you delete it, and counts against the plan's Web3 Action runs.
-// npm run deploy-watch -- [--delete]
+// Not shipped yet: package.json has no script for it. To try it: npx tsx deploy-watch.ts [--delete]
 import { readFileSync } from "node:fs";
 import ts from "typescript";
 import * as log from "./lib/log.js";

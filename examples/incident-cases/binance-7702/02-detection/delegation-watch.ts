@@ -77,7 +77,7 @@ async function onFork(f: Fork, response: boolean): Promise<WatchRun> {
   const sweep = await sendAs(p, { from: s.from, to: s.to, data: s.data, gas: s.gas });
   links.push([`2a sweep 1${response ? " (response run)" : ""}`, f.tx(sweep.hash)]);
   const b14 = await eth(p, INCIDENT.wallets.binance14);
-  event(utcOf("sweep1"), sweep.receipt.blockNumber, sweep.receipt.logs.length ? "FAIL" : "ok",
+  event(utcOf("sweep1"), sweep.receipt.blockNumber, sweep.receipt.logs.length ? "loss" : "ok",
     `sweep 1 replayed: ${sweep.receipt.logs.length} logs, Binance 14 keeps ${log.bold(num(b14, 2))} ETH`);
   return { response: response ? "halt + revoke" : "no response", alertBlock, binance14After: b14, sweepLogs: sweep.receipt.logs.length };
 }

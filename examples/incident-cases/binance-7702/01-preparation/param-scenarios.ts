@@ -87,7 +87,7 @@ export async function paramScenarios(): Promise<ScenarioRow[]> {
         if (r.ok && kindOf(t) === "borrow") state.wethWindow += amountOf(t);
         if (r.ok && kindOf(t) === "supply") usdtIn += amountOf(t);
         if (!r.ok) stops.push(`${kindOf(t)} ${n + 1}`);
-        event(utcOfBlock(t.block), r.block ?? "", r.ok ? "tx" : "FAIL", `${t.label}${r.ok ? "" : `  reverts ${r.error}`}`);
+        event(utcOfBlock(t.block), r.block ?? "", r.ok ? "tx" : "revert", `${t.label}${r.ok ? "" : `  reverts ${r.error}`}`);
       }
       const out = Number(formatUnits((await f.p.getBalance(config.exploiter)) - ethBefore, 18));
       const hf = (await accountOf(f.p, A.pool, config.exploiter)).healthFactor;

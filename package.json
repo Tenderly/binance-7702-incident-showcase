@@ -1,0 +1,32 @@
+{
+  "name": "binance-7702-incident-showcase",
+  "private": true,
+  "type": "module",
+  "description": "The Binance EIP-7702 hot wallet drain and Aave's response, replayed on Tenderly Virtual Environments.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "examples/incident-cases/binance-7702/01-preparation",
+    "examples/incident-cases/binance-7702/02-detection",
+    "examples/incident-cases/binance-7702/03-reaction"
+  ],
+  "scripts": {
+    "doctor": "tsx scripts/doctor.ts",
+    "demo:all": "node scripts/demo-all.mjs",
+    "demo:01": "node scripts/demo-all.mjs --demo 01",
+    "demo:02": "node scripts/demo-all.mjs --demo 02",
+    "demo:03": "node scripts/demo-all.mjs --demo 03",
+    "sync": "node scripts/sync-shared.mjs",
+    "check": "node scripts/sync-shared.mjs --check && tsc --noEmit -p . && npm run typecheck --workspaces"
+  },
+  "devDependencies": {
+    "@types/node": "^22.7.4",
+    "chalk": "^5.3.0",
+    "dotenv": "^16.4.5",
+    "ethers": "^6.13.2",
+    "tsx": "^4.19.1",
+    "typescript": "^5.6.2"
+  }
+}

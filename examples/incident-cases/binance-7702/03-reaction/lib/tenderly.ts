@@ -30,10 +30,15 @@ export interface Credentials {
   project: string;
 }
 
+/** The run can't start or go on for a reason outside the demo: config, credentials, the API. Exit code 2. */
+export class SetupError extends Error {}
+
+export const REQUIRED_ENV = ["TENDERLY_ACCESS_KEY", "TENDERLY_ACCOUNT", "TENDERLY_PROJECT"] as const;
+
 export function credentials(): Credentials {
   const { TENDERLY_ACCESS_KEY, TENDERLY_ACCOUNT, TENDERLY_PROJECT } = process.env;
   for (const [k, v] of Object.entries({ TENDERLY_ACCESS_KEY, TENDERLY_ACCOUNT, TENDERLY_PROJECT })) {
-    if (!v) throw new Error(`missing ${k}: copy .env.example to .env at the repo root`);
+    if (!v) throw new SetupError(`missing ${k}: copy .env.example to .env at the repo root`);
   }
   secret(TENDERLY_ACCESS_KEY, "<access key>");
   return { accessKey: TENDERLY_ACCESS_KEY!, account: TENDERLY_ACCOUNT!, project: TENDERLY_PROJECT! };
@@ -51,6 +56,10 @@ export class ApiError extends Error {
     super(message);
   }
 }
+
+/** Whether an error is about setup (config, credentials, permissions, the API unreachable) rather than the demo. */
+export const isSetupError = (err: unknown): boolean =>
+  err instanceof SetupError || err instanceof ApiError || (err instanceof TypeError && /fetch failed/i.test(err.message));
 
 async function call<T>(c: Credentials, method: string, path: string, body?: unknown): Promise<T> {
   const res = await fetch(`${API}/account/${c.account}/project/${c.project}${path}`, {
@@ -164,6 +173,11 @@ export async function createEnvironment(
     ...(opts.bridge ? { bridge_config: { enabled: true, relay_mode: "autoRelay", delay_seconds: 0 } } : {}),
   });
   return toEnvironment(raw);
+}
+
+/** One page of one environment: checks that the key, account and project work, without creating anything. */
+export async function checkAccess(c: Credentials): Promise<void> {
+  await call<unknown>(c, "GET", "/environments?page=1&per_page=1");
 }
 
 /** Read one environment: GET /environments/{id}. */

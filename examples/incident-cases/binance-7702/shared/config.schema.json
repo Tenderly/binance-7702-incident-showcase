@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "binance-7702/config.schema.json",
+  "title": "Binance 7702 incident showcase: --config file",
+  "description": "Optional settings over this incident's defaults, passed with --config <file>. A CLI flag or an environment variable with the same meaning wins over the file.",
+  "type": "object",
+  "additionalProperties": false,
+  "$defs": {
+    "address": { "type": "string", "pattern": "^0x[0-9a-fA-F]{40}$" }
+  },
+  "properties": {
+    "networks": {
+      "description": "Chain ids of the Aave networks the 01 freeze drill forks. Each must be in shared/aave.json. Env: AAVE_NETWORKS. Flag: --networks. Default: [1, 42161].",
+      "type": "array",
+      "items": { "type": "integer", "enum": [1, 42161] },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "hotWallets": {
+      "description": "Wallets the 2a delegation watch reads. Env: HOT_WALLETS. Default: Binance 14 (0x28C6c06298d514Db089934071355E5743bf21d60).",
+      "type": "array",
+      "items": { "$ref": "#/$defs/address" },
+      "minItems": 1
+    },
+    "delegateAllowlist": {
+      "description": "Delegate contracts the 2a watch accepts without alerting. Env: DELEGATE_ALLOWLIST. Default: empty.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/address" }
+    },
+    "exploiter": {
+      "description": "The address that borrowed against the stolen funds on Aave, used in 01 and 03 (02 replays the incident's own exploiter). Env: EXPLOITER.",
+      "$ref": "#/$defs/address"
+    },
+    "clusterFile": {
+      "description": "CSV of the attacker cluster the 2b alert matches: a header row, then an address in the first column and an optional label in the second. Lines starting with # are skipped. The path is relative to the case folder. Env: CLUSTER_FILE. Default: shared/cluster.csv.",
+      "type": "string"
+    },
+    "holdersFile": {
+      "description": "CSV of aUSDT holders for the 3d exit race: address in the third column, balance in the fourth. The path is relative to the case folder. Default: shared/holders.csv.",
+      "type": "string"
+    },
+    "address": {
+      "description": "The wallet or vault 03 follows through the reaction. Env: ADDRESS. Flag: --address. Default: the largest aUSDT holder in holdersFile.",
+      "$ref": "#/$defs/address"
+    },
+    "topHolders": {
+      "description": "How many of the largest aUSDT holders withdraw before the followed address in the 3d exit race. Env: TOP_HOLDERS. Flag: --top. Default: 5.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "hfTarget": {
+      "description": "Health factor target. Read from config but not used by any step yet. Env: HF_TARGET. Default: 1.2.",
+      "type": "number",
+      "exclusiveMinimum": 1
+    }
+  }
+}

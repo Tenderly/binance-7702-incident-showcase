@@ -1,7 +1,9 @@
 # Binance 7702 incident
 
-On 29 October 2026 an attacker used Binance 14's key to sign an [EIP-7702](https://eips.ethereum.org/EIPS/eip-7702)
-authorization. It delegated the hot wallet to the attacker's own contract, and the attacker swept it. Part of the
+On 29 October 2026 an attacker got unauthorized access to Binance's internal wallet signing service and used it to
+sign an [EIP-7702](https://eips.ethereum.org/EIPS/eip-7702) authorization for the Binance 14 hot wallet. Binance's root
+cause report leaves parts of the access path unexplained. The authorization delegated the hot wallet to the attacker's
+own contract, and the attacker swept it. Part of the
 stolen USDT went into Aave V3 as collateral for 19,762 WETH before Tether and Aave's guardian reacted.
 
 These three demos replay that day on [Virtual Environments](https://docs.tenderly.co/virtual-environments/overview),
@@ -19,23 +21,55 @@ result and transaction hashes go in `out/report.json`. A revert removes the reve
 environment, so only the last branch stays in the dashboard. `--separate` gives each branch an environment of its
 own instead, so every branch keeps its transactions and links.
 
+## What the replay assumes
+
+- **2a assumes the revoke lands before sweep 1,** 17 blocks (3m24s) after the delegation. The real revoke came at
+  30 Oct 00:10:35, 3h49m after the delegation. Binance said its MPC setup had no single key to revoke with quickly.
+- **2a runs the watch on the fork, not live.** The watch is `checkDelegation`, a per-block check with no imports:
+  read each hot wallet's code and flag an EIP-7702 delegation (`0xef0100…`) to a delegate that isn't allowlisted.
+  Live, it belongs in your own monitoring, running on every block over any RPC. A Tenderly alert can't stand in:
+  no alert type watches a code change, and the delegation was sent by the attacker, not by the hot wallet.
+- **2b assumes the freeze bundle is pre-signed and ready,** so it lands 12 blocks after the alert. The real first
+  freeze came at 21:47:23, 49 minutes after the exploiter's first supply.
+- **The replay covers Aave V3 on Ethereum and Arbitrum only.** The real freeze covered 175 V3 reserves on 16 networks
+  and 117 V4 reserves on 4 networks.
+- **The reopen is simplified.** 3e reopens USDT and WETH and restores their LTV. After unfreezing, Aave restored LTV
+  on most V3 reserves and kept some reserves at LTV 0 (collateral factor 0 on V4).
+- **Loss figures differ between sources,** from about $2.8B in early reports to $6.3B to $6.4B later. The demos use
+  on-chain amounts only (167,464 ETH in sweep 1, 19,762 WETH out of Aave), not a USD total.
+
 ## Run it
 
-Needs the repo-root `.env` (see the root README).
+Needs the repo-root `.env` and one `npm install` at the repo root (see the root README). From the repo root:
 
 ```bash
-cd examples/incident-cases/binance-7702
+npm run doctor                    # preflight: Node, .env, credentials, one fork of the incident
+npm run demo:01                   # freeze drill, param scenarios, reachable capacity
+npm run demo:02                   # delegation watch and sweep replay, Aave cluster alert replay
+npm run demo:03                   # contain, exposure, exploiter position, stabilize, reopen, downstream
+npm run demo:all                  # all three in order
 
-cd 01-preparation && npm install && npm run demo     # freeze drill, param scenarios, reachable capacity, pre-sign policy
-cd ../02-detection && npm install && npm run demo    # delegation watch and sweep replay, Aave cluster alert
-cd ../03-reaction && npm install && npm run demo     # contain, exposure, exploiter position, stabilize, reopen, downstream
-
-npm run demo -- --address 0xvault... --price 2440 --top 5   # inside 03-reaction, any wallet or vault
-npm run deploy-watch                                         # inside 02-detection, the watch as a live Web3 Action
+npm run demo:03 -- --address 0xvault... --price 2440 --top 5   # any wallet or vault
 ```
 
+`npm run demo` inside a demo folder works too.
+
 Each demo prints one numbered step per part, with the real UTC time of each event on the left and the block it landed
-in on the environment next to it. It ends with one RESULT line and exits non-zero when a check fails.
+in on the environment next to it. It ends with one RESULT line and writes `out/report.json` in its folder. Exit
+codes: 0 pass, 1 a check failed, 2 setup error (config, credentials, the API refused a call).
+
+The tags in the log:
+
+| Tag | Meaning |
+|---|---|
+| `[ok]`, `[tx]` | A step or check did what it should, a transaction landed |
+| `[revert]` | A transaction reverted as the scenario expects, like the exploiter's borrow after the freeze |
+| `[ALERT]` | A monitor fired |
+| `[loss]` | Funds left the wallet: the no-response branch |
+| `[risk]` | Something went through that a check should flag: the exploiter's borrow after the reopen |
+| `[FAIL]` | Something did not do what it should |
+
+Only the RESULT line decides whether the run passed.
 
 02 and 03 use the freeze bundle that 01's drill writes to `01-preparation/out/drill/1.json` when it exists. Otherwise
 they build it from `shared/aave.json`. Either way, the bundle is checked against the fork's live reserve list first,
@@ -45,14 +79,14 @@ so running them in order tells the story, but they don't depend on each other.
 
 | Flag | Demos | Meaning |
 |---|---|---|
-| `--only a,b` | all | Run only these steps. 01: `drill`, `scenarios`, `capacity`, `presign`. 02: `watch`, `cluster`. 03: `freeze`, `exposure`, `position`, `stabilize`, `reopen`, `downstream` |
-| `--keep` | all | Keep the environments, alerts and their links. Without it, a passing run deletes what it created. A failing run always keeps them, so you can debug |
+| `--only a,b` | all | Run only these steps. 01: `drill`, `scenarios`, `capacity`. 02: `watch`, `cluster`. 03: `freeze`, `exposure`, `position`, `stabilize`, `reopen`, `downstream` |
+| `--json` | all | NDJSON events on stdout (one per step, event and the result), the human log on stderr. Use `npm run -s` so npm's banner stays off stdout |
+| `--keep` | all | Keep the environments and their links. Without it, a passing run deletes what it created. A failing run always keeps them, so you can debug |
 | `--separate` | all | One environment per branch instead of snapshot and revert on one fork, so every branch stays in the dashboard. Slower: 1b makes 5 environments, 1c 2, 2a 2, 3c 4 (with a freeze each) |
 | `--env <file>` | all | Read credentials and config from this `.env` instead of the repo-root one |
 | `--config <file>` | all | A JSON file over the defaults: `networks`, `hotWallets`, `delegateAllowlist`, `exploiter`, `clusterFile`, `holdersFile`, `address`, `topHolders`, `hfTarget` |
 | `--networks 1,42161` | 01 | Networks for the freeze drill |
 | `--address`, `--price`, `--top` | 03 | The address to follow, the ETH price for the liquidation, and how many holders leave before it |
-| `--delete` | `deploy-watch` | Delete the Web3 Action after its first runs |
 
 ### Config
 
@@ -66,7 +100,6 @@ CLUSTER_FILE=shared/cluster.csv
 AAVE_NETWORKS=1,42161
 ADDRESS=0x...                       # wallet or vault for 03, overridden by --address
 TOP_HOLDERS=5                       # exit race, how many holders leave before you
-TENDERLY_DELIVERY_CHANNEL_ID=...    # 02's alert test needs one channel, even for a disabled alert
 SIGNER_HALT_WEBHOOK=https://...     # 02 posts the finding to each hook that is set
 PAGERDUTY_ROUTING_KEY=...
 SLACK_WEBHOOK=https://...
@@ -78,23 +111,24 @@ SLACK_WEBHOOK=https://...
 binance-7702/
   README.md
   shared/
-    incident.json             addresses, blocks, the transactions the demos replay (the signed type 4 included)
+    incident.json             addresses, blocks, the transactions the demos replay (the signed type 4 included),
+                              and forkCheck, the nonce npm run doctor reads on a fork
+    config.schema.json        the --config file's fields
     aave.json                 per network Pool, configurator, ACL, oracle, guardian, reserves
     cluster.csv               the exploiter cluster, from the fund flow out of the hub
     holders.csv               largest aUSDT holders at the end of 26,300,951
     timeline.ts               real time to demo block mapping, the left column
     lib/                      incident code, copied into each demo's lib/ by scripts/sync-shared.mjs
   01-preparation/
-    run.ts                    the four steps below
+    run.ts                    the three steps below
     freeze-drill.ts           one fork per network, Safe freeze, probes, bundle to out/drill/{chainId}.json
     param-scenarios.ts        forum proposals as rules, replayed against the real transactions
     reachable-capacity.ts     the exploiter's playbook forward with the unfrozen USDT
-    presign-policy.ts         the real type 4 transaction on a fork before signing
   02-detection/
-    run.ts                    delegation watch and sweep replay, then the Aave cluster alert
-    delegation-watch.ts       checkDelegation, used locally and inside the Web3 Action
-    aave-cluster-alert.ts     local replay with the freeze at the alert, then the alert through the API
-    deploy-watch.ts           publishes the Web3 Action
+    run.ts                    delegation watch and sweep replay, then the Aave cluster alert replay
+    delegation-watch.ts       checkDelegation, the per-block watch, and the replay around it
+    aave-cluster-alert.ts     local replay with the freeze at the alert
+    deploy-watch.ts           publishes the watch as a Web3 Action (not shipped yet)
     actions/
       delegation-watch.action.js   block trigger, Ethereum mainnet
   03-reaction/
@@ -108,11 +142,12 @@ binance-7702/
     downstream.ts             3f the address after each step
 ```
 
-The repo-root `lib/` holds what any Aave demo can use: `tenderly.ts` (environments, cheat codes), `log.ts` and
+The repo-root `lib/` holds what any demo can use: `tenderly.ts` (environments, cheat codes), `run.ts` (flags,
+environments, the log line, `out/report.json`, RESULT and exit codes), `log.ts` (the log and `--json` events) and
 `aave.ts` (reserve reads, configuration bits, Aave's custom errors, the mock price feed). `shared/lib` holds what is
-specific to this incident: `freeze.ts` (live freeze list, Safe batches), `safe.ts`, `monitoring.ts`, `hooks.ts`,
-`incident.ts` (data and config) and `run.ts` (flags, environments, log line, RESULT). Both are copied into each demo's
-`lib/`. Edit the source, then run `node scripts/sync-shared.mjs` from the repo root.
+specific to this incident: `freeze.ts` (live freeze list, Safe batches), `safe.ts`, `monitoring.ts`, `hooks.ts` and
+`incident.ts` (data and config). Both are copied into each demo's `lib/`. Edit the source, then run `npm run sync`
+from the repo root.
 
 ## The timeline
 
@@ -160,14 +195,12 @@ The forks at a fixed block give the same numbers every time. The drill forks the
   (~$525M) out. With the 30 Oct caps it stops on the WETH borrow cap at about 46,000 WETH (46,276 after a revert,
   44,532 on a separate environment: interest accrues with the environment's clock, so the room under the cap moves a
   little).
-- **1d pre-sign policy.** The real type 4 transaction replays with the same hash and gas as mainnet. The next call
-  takes Binance 14 from 167,445 ETH to 1 ETH, so the policy says refuse.
 - **2a watch.** It alerts in the delegation's own block. With no response, Binance 14 keeps 1 ETH after sweep 1.
-  With the halt and the revoke, it keeps 167,445 ETH.
-- **2b cluster alert.** The alert matches the first supply at 20:57:59. The freeze bundle runs right after it, and
-  the exploiter's borrows revert with `ReserveFrozen`, so **0 WETH** goes out, against a real first freeze at 21:47:23.
-  Through the API: the list known at 20:25 (hub and attacker) matches none of the exploiter's transactions, and the
-  fund-flow list matches both.
+  If the halt and the revoke land before sweep 1 (17 blocks, 3.4 minutes), it keeps 167,445 ETH. The real revoke
+  took 3h49m.
+- **2b cluster alert.** The alert matches the first supply at 20:57:59. If the freeze bundle is pre-signed, it lands
+  12 blocks later, the exploiter's borrows revert with `ReserveFrozen`, and **0 WETH** goes out. The real first
+  freeze came at 21:47:23.
 - **3a to 3f.** These are on one fork:
   - Exposure: $44.6M of debt against $60.0M of USDT, HF 1.0496. No other cluster address has a position.
   - Leaving the position open for 30 days barely moves it (HF 1.051).
@@ -190,11 +223,9 @@ The forks at a fixed block give the same numbers every time. The drill forks the
 - **A withdrawal larger than the pool's cash fails with `Panic(0x11)`,** not a named error.
 - **Tether's blacklist checks only the sender.** aUSDT sends the USDT on a withdrawal, so a blacklisted exploiter can
   still withdraw from Aave.
-- **A check of the attacker's sweep alone looks harmless.** Without the delegation it is a call to an EOA. A pre-sign
-  check has to run the authorization first. The REST simulate endpoint ignores `authorizationList`, so the demos use
-  a fork.
-- **The type 4 transaction needs chain id 1.** Its authorizations name chain id 1, so 1d and 2a keep it instead of
-  `73571`.
+- **The attacker's sweep alone looks harmless.** Without the delegation it is a call to an EOA. Any check of it has
+  to apply the authorization first. The REST simulate endpoint ignores `authorizationList`, so the demos use a fork.
+- **The type 4 transaction needs chain id 1.** Its authorizations name chain id 1, so 2a keeps it instead of `73571`.
 - **The authorization that applies depends on the wallet's nonce.** The attacker signed 50 authorizations with nonces
   counting down from 18,914,824. Binance 14 sent its own transfer five transactions before the delegation, which
   moved its nonce to 18,914,809, so authorization 809 applied. 2a replays that transfer first; without it, 808
@@ -202,6 +233,10 @@ The forks at a fixed block give the same numbers every time. The drill forks the
 
 ## Not built yet
 
+- **The cluster rule as a Tenderly alert:** `tenderlyAlert` in `aave-cluster-alert.ts` creates it through the API and
+  checks it against the real transactions with `POST /test-alerts`. The demo doesn't call it yet.
+- **The watch running live:** `deploy-watch.ts` publishes `checkDelegation` as a Web3 Action with a block trigger.
+  It has no npm script yet. Any per-block job in your own monitoring can run the same function.
 - **`cluster-alert.action.ts`:** an alert-triggered Web3 Action that forks at the alert and runs the drill bundle. It
   needs an access key in Action secrets.
 - **Schedules:** the daily drill and the periodic reopen check. Either can be a periodic Web3 Action or a CI cron

@@ -9,7 +9,6 @@
   },
   "scripts": {
     "demo": "tsx run.ts",
-    "deploy-watch": "tsx deploy-watch.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

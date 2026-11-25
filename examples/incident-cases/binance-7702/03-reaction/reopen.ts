@@ -89,7 +89,7 @@ export async function reopen(ctx: Context): Promise<ReopenResult> {
   const power = (await accountOf(p, A.pool, EX)).available;
   const b2 = await send(p, { from: EX, to: A.pool, data: poolI.encodeFunctionData("borrow", [A.weth, parseUnits("1000", 18), 2, 0, EX]) });
   if (b2.hash) links.push(["3e exploiter borrows again", ctx.f.tx(b2.hash)]);
-  event("", b2.block ?? "", b2.ok ? "FAIL" : "ok", `exploiter has ${usd(power)} of borrow power and borrows 1,000 WETH: ${b2.ok ? log.bad("ok") : b2.error}`);
+  event("", b2.block ?? "", b2.ok ? "risk" : "ok", `exploiter has ${usd(power)} of borrow power and borrows 1,000 WETH: ${b2.ok ? log.bad("ok") : b2.error}`);
   log.note("Aave can't freeze one address. Before step 2: liquidate or repay the position, keep the stolen collateral's LTV");
   log.note("at 0, or keep the borrowable assets frozen.");
   return { checks, step1: b1.ok ? "exploiter borrowed" : String(b1.error), step2: b2.ok ? "exploiter borrowed" : String(b2.error), flagged: clusterPower > 0 };
