@@ -12,11 +12,11 @@ ready? What would have fired? What happens when someone acts?
 
 ```mermaid
 flowchart LR
-  subgraph P["1 · Preparation: before the incident"]
+  subgraph P["1 · Preparation: before the next incident"]
     direction TB
     P1["Rehearse the emergency freeze<br/>on a fork of today's chain"]
-    P2["Test proposed risk rules<br/>against real attack transactions"]
-    P3["Size what an attacker<br/>could still take"]
+    P2["Stress-test risk rules<br/>against known attack patterns"]
+    P3["Size the worst case<br/>an attacker could reach"]
   end
   subgraph D["2 · Detection: in the same block"]
     direction TB
@@ -38,6 +38,9 @@ flowchart LR
 Each box is a step you can run here, with one demo per stage. What Reaction teaches feeds back into Preparation.
 
 ### 1. Preparation: what could have been ready
+
+The freeze drill runs on today's chain. The rule tests and the capacity sizing use this incident's transactions with
+hindsight, as the known attack pattern a protocol would test against before the next incident.
 
 - **Freeze drill.** The guardian's emergency freeze is rehearsed on a fork of the current chain, on Ethereum and
   Arbitrum. The result is a tested bundle of Safe transactions that is ready to sign.
