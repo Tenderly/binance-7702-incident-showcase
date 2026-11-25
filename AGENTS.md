@@ -121,8 +121,8 @@ against it before running.
   - Run `npm run check`: the sync check and every typecheck. CI runs it.
   - Then run the step you changed against Tenderly (`npm run -s demo:0N -- --json --only <step>`) and report its
     `result` line. CI has no access key, so it never runs the demos.
-- **Forks:** an environment forked at block N holds the state at the end of block N−1. To replay a transaction from
-  block N, fork at N and send it. `npm run doctor` checks this against a known nonce.
+- **Forks:** an environment forked at block N holds the state at the end of block N. To replay a transaction from
+  block N, fork at N−1 and send it. `npm run doctor` checks this against a known nonce.
 - **Transient RPC errors.** A run that stops on a JSON-RPC `-32603 Unexpected error` from the environment is usually
   transient. Clean up the kept environments and rerun once before debugging.
 - **Numbers drift a little between runs.** Interest accrues on each environment's clock, so values like 1c's

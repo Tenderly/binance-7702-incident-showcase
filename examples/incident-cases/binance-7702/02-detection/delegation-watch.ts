@@ -3,7 +3,7 @@
 // checkDelegation is the one function the local runner and the Web3 Action share: deploy-watch.ts copies its source
 // (between the action markers) into actions/delegation-watch.action.js. Keep it free of imports.
 //
-// The replay forks Ethereum one block before the delegation (fork 26,300,753, chain id 1). It first sends Binance 14's
+// The replay forks Ethereum one block before the delegation (fork 26,300,752, chain id 1). It first sends Binance 14's
 // own transfer from that block (index 133), which moves the wallet's nonce to 18,914,809, then the attacker's real
 // signed type 4 transaction. The attacker signed 50 authorizations with nonces counting down, so the one that applies
 // depends on that nonce: with index 133 replayed it is 809, as on mainnet, and the wallet ends at 18,914,810. It then

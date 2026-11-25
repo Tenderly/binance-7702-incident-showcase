@@ -1,8 +1,9 @@
 # Binance 7702 incident showcase
 
-On 29 October 2026 an attacker got into Binance's wallet signing service and used it to sign an EIP-7702 delegation
-for one of Binance's hot wallets. Four minutes later the wallet was swept of 167,464 ETH. Within the hour, part of
-the stolen USDT was posted on Aave V3 as collateral to borrow 19,762 WETH, before Aave froze its markets.
+On 29 October 2026 an EIP-7702 delegation was signed for one of Binance's hot wallets. According to Binance, an
+attacker had gained unauthorized access to its internal wallet signing service, and parts of how are still
+unexplained. Four minutes later the wallet was swept of 167,464 ETH. Within the hour, part of the stolen USDT was
+posted on Aave V3 as collateral to borrow 19,762 WETH, before Aave froze its markets.
 
 This repo replays that day on [Tenderly Virtual Environments](https://docs.tenderly.co/virtual-environments/overview),
 forked from mainnet at the blocks where it happened. At each point it asks three questions. What could have been
@@ -92,6 +93,13 @@ are in the [case README](examples/incident-cases/binance-7702/README.md).
 
 - [Case README](examples/incident-cases/binance-7702/README.md): the timeline, every step's results, flags and config
 - [AGENTS.md](AGENTS.md): for AI coding agents setting this up or changing it
+
+## Disclaimer
+
+This is an independent educational replay by Tenderly of public on-chain data and public reports. It is not affiliated
+with, endorsed by or reviewed by Binance, Aave, Tether or any other party named here, and their names belong to their
+owners. The replay shows what was possible with hindsight. It is not a statement about what any party should have done,
+and it is not security advice. The root cause of the incident is unconfirmed and the loss figures differ between sources.
 
 ## License
 

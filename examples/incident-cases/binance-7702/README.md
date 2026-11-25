@@ -1,8 +1,8 @@
 # Binance 7702 incident
 
-On 29 October 2026 an attacker got unauthorized access to Binance's internal wallet signing service and used it to
-sign an [EIP-7702](https://eips.ethereum.org/EIPS/eip-7702) authorization for the Binance 14 hot wallet. Binance's root
-cause report leaves parts of the access path unexplained. The authorization delegated the hot wallet to the attacker's
+On 29 October 2026 an [EIP-7702](https://eips.ethereum.org/EIPS/eip-7702) authorization was signed for the Binance 14
+hot wallet. According to Binance, an attacker had gained unauthorized access to its internal wallet signing service and
+used it to sign the authorization. Binance's root cause report leaves parts of the access path unexplained. The authorization delegated the hot wallet to the attacker's
 own contract, and the attacker swept it. Part of the
 stolen USDT went into Aave V3 as collateral for 19,762 WETH before Tether and Aave's guardian reacted.
 
@@ -171,11 +171,11 @@ All times are UTC and come from the block timestamps.
 | 30 Oct 11:20:11 | 26,305,233 | The risk steward lowers borrow caps (WETH, USDT, USDC and others) | Reaction |
 | 4 Nov 14:49:23 | 26,342,152 | The exploiter's position is liquidated: 9,884 WETH repaid, 24.38M USDT seized | Reaction |
 
-**Fork blocks.** An environment forked at block N holds the state at the end of block N − 1. The demos fork at:
+**Fork blocks.** An environment forked at block N holds the state at the end of block N. To replay the transactions of block N, the demos fork at N − 1:
 
-- 26,300,753, before the delegation
-- 26,300,936, before the first exploiter supply
-- 26,300,952, right after the last borrow
+- 26,300,752, before the delegation (block 26,300,753)
+- 26,300,935, before the first exploiter supply (block 26,300,936)
+- 26,300,951, right after the last borrow (block 26,300,951)
 
 ## Results from our runs
 
@@ -249,6 +249,7 @@ The forks at a fixed block give the same numbers every time. The drill forks the
 
 ## Sources
 
+- [Binance, 29 October Security Incident: Initial Findings and Response Update](https://x.com/binance/article/2117626126214504729)
 - [Aave governance, Binance hot wallet exploit, Aave's response](https://governance.aave.com/t/binance-hot-wallet-exploit-aaves-response/25954)
 - [drk.vc, How Binance 14 was emptied through an EIP-7702 delegation](https://drk.vc/news/binance-14-eip-7702-drain)
 - [Elliptic, The largest theft in history](https://www.elliptic.co/insights/binance-largest-hack-in-history/)

@@ -26,7 +26,7 @@ main("Binance 7702 incident  |  01 preparation", `steps: ${STEPS.join(", ")}`, S
     summary.push(`drill ${ok} of ${report.drill.length} networks`);
   }
   if (runs("scenarios")) {
-    log.step("Param scenarios  |  fork 26,300,936, before the first exploiter supply");
+    log.step("Param scenarios  |  fork 26,300,935, before the first exploiter supply");
     report.scenarios = await paramScenarios();
     const baseline = report.scenarios[0].wethOut;
     if (Math.abs(baseline - 19_762.41) > 1) pass = false;
@@ -34,7 +34,7 @@ main("Binance 7702 incident  |  01 preparation", `steps: ${STEPS.join(", ")}`, S
     summary.push(`${cut} of ${report.scenarios.length - 1} rules cut the ${num(baseline)} WETH`);
   }
   if (runs("capacity")) {
-    log.step("Reachable capacity  |  fork 26,300,952, 1.1B USDT in hand");
+    log.step("Reachable capacity  |  fork 26,300,951, 1.1B USDT in hand");
     report.capacity = await reachableCapacity();
     summary.push(report.capacity.map((c) => `${c.caps} caps ${num(c.wethOut)} WETH (${c.binds})`).join(", "));
   }

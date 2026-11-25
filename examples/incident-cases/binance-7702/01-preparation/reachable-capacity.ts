@@ -1,4 +1,4 @@
-// 1c · Reachable capacity. Right after the exploiter's last borrow (fork 26,300,952) Tether hadn't blacklisted anyone:
+// 1c · Reachable capacity. Right after the exploiter's last borrow (fork 26,300,951) Tether hadn't blacklisted anyone:
 // the exploiter held 130M USDT and the hub 971M. Hand all of it to the exploiter and keep going, supplying USDT in 50M
 // steps and borrowing as much WETH as Aave allows after each, until a cap, liquidity or the health factor stops it.
 // Once with the caps of 29 October, then, after evm_revert to the same snapshot, with the borrow caps the risk steward

@@ -4,7 +4,7 @@
 //   env          TENDERLY_ACCESS_KEY, TENDERLY_ACCOUNT and TENDERLY_PROJECT are set (repo-root .env or --env file)
 //   credentials  the key can list the project's environments (creates nothing)
 //   fork         forks the case's forkCheck block, reads one wallet's nonce and deletes the environment again.
-//                A fork at block N holds the state at the end of N - 1: a wrong block or a wrong reading of that
+//                A fork at block N holds the state at the end of N: a wrong block or a wrong reading of that
 //                rule shows up here as a nonce off by one. Creates one environment for a few seconds; --no-fork skips it.
 //
 // npm run doctor -- [--case binance-7702] [--no-fork] [--env file]
@@ -87,7 +87,7 @@ try {
   try {
     const net = env.networks[0];
     const nonce = await providerFor(net.adminRpc, net.chainId).getTransactionCount(fc.address);
-    const where = `fork ${fc.block.toLocaleString("en-US")} (state at the end of ${(fc.block - 1).toLocaleString("en-US")})`;
+    const where = `fork ${fc.block.toLocaleString("en-US")} (state at the end of that block)`;
     if (net.forkBlock !== fc.block) {
       checks.push({ name: "fork", status: "fail", detail: `asked for block ${fc.block}, the environment forked at ${net.forkBlock}` });
     } else if (nonce !== fc.nonce) {

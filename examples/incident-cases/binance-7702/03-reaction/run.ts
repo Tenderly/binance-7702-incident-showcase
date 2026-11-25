@@ -1,5 +1,5 @@
 // 03 · Reaction, 21:01 onward: the incident runbook as code. One fork right after the exploiter's last borrow
-// (26,300,952); each step executes something on it and checks the result, and the address 3f follows is read after
+// (26,300,951); each step executes something on it and checks the result, and the address 3f follows is read after
 // every step.
 //   freeze     3a  contain: the freeze bundle, then what the exploiter can and can't do
 //   exposure   3b  size the exposure, reads only
@@ -30,7 +30,7 @@ main("Binance 7702 incident  |  03 reaction", `steps: ${STEPS.join(", ")}`, STEP
   await follow("start");
 
   if (runs("freeze")) {
-    log.step("Contain  |  the freeze bundle at 26,300,952");
+    log.step("Contain  |  the freeze bundle at 26,300,951");
     const r = await contain(ctx);
     report.freeze = r;
     if (!r.pass) pass = false;

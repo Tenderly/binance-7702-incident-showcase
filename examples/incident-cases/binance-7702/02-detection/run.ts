@@ -23,7 +23,7 @@ main("Binance 7702 incident  |  02 detection", `steps: ${STEPS.join(", ")}`, STE
     summary.push(`watch alerts in the delegation block; Binance 14 keeps ${num(none.binance14After)} ETH without a response, ${num(response.binance14After)} if the revoke lands before sweep 1 (3.4 min)`);
   }
   if (runs("cluster")) {
-    log.step("Aave cluster alert  |  fork 26,300,936, before the first exploiter supply");
+    log.step("Aave cluster alert  |  fork 26,300,935, before the first exploiter supply");
     report.cluster = await localReplay();
     if (report.cluster.alertAt === null || report.cluster.wethOut > 0) pass = false;
     // Not shipped yet: the same rule as a Tenderly alert, checked with POST /test-alerts on the real transactions.
