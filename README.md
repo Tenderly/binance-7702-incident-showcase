@@ -13,28 +13,29 @@ ready? What would have fired? What happens when someone acts?
 ```mermaid
 flowchart LR
   subgraph P["1 · Preparation: before the incident"]
+    direction TB
     P1["Rehearse the emergency freeze<br/>on a fork of today's chain"]
     P2["Test proposed risk rules<br/>against real attack transactions"]
     P3["Size what an attacker<br/>could still take"]
   end
   subgraph D["2 · Detection: in the same block"]
+    direction TB
     D1["Watch your own wallets<br/>for unexpected delegations"]
     D2["Watch the protocol<br/>for flagged addresses"]
   end
   subgraph R["3 · Reaction: minutes to days"]
+    direction TB
     R1["Contain<br/>halt, revoke, freeze"]
     R2["Assess<br/>exposure and the attacker's position"]
     R3["Stabilize<br/>rates and caps"]
     R4["Recover<br/>reopen safely, check who is affected"]
+    R1 --> R2 --> R3 --> R4
   end
-  P1 -- "freeze bundle ready to sign" --> R1
-  D1 -- "alert" --> R1
-  D2 -- "alert" --> R1
-  R1 --> R2 --> R3 --> R4
-  R4 -. "lessons learned" .-> P
+  P -- "freeze bundle ready to sign" --> D
+  D -- "alert" --> R
 ```
 
-Each box is a step you can run here. The repo has one demo per stage.
+Each box is a step you can run here, with one demo per stage. What Reaction teaches feeds back into Preparation.
 
 ### 1. Preparation: what could have been ready
 
