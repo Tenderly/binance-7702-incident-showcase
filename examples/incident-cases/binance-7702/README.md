@@ -23,6 +23,9 @@ own instead, so every branch keeps its transactions and links.
 
 ## What the replay assumes
 
+- **1c is an upper bound.** The demo hands the hub's USDT to the exploiter with a cheat code. A real attacker would
+  have had to move it and run the whole supply and borrow loop before Tether blacklisted the hub at 21:01:35, 36
+  seconds after the fork block.
 - **2a assumes the revoke lands before sweep 1,** 17 blocks (3m24s) after the delegation. The real revoke came at
   30 Oct 00:10:35, 3h49m after the delegation. Binance said its MPC setup had no single key to revoke with quickly.
 - **2a runs the watch on the fork, not live.** The watch is `checkDelegation`, a per-block check with no imports:
@@ -31,6 +34,9 @@ own instead, so every branch keeps its transactions and links.
   no alert type watches a code change, and the delegation was sent by the attacker, not by the hot wallet.
 - **2b assumes the freeze bundle is pre-signed and ready,** so it lands 12 blocks after the alert. The real first
   freeze came at 21:47:23, 49 minutes after the exploiter's first supply.
+- **2b assumes the blocklist is current.** The exploiter joins the cluster at 20:53:59, when it receives 3,552 ETH
+  from the hop. The alert catches the first supply at 20:57:59 only if someone adds the exploiter to the blocklist in
+  those 4 minutes.
 - **The replay covers Aave V3 on Ethereum and Arbitrum only.** The real freeze covered 175 V3 reserves on 16 networks
   and 117 V4 reserves on 4 networks.
 - **The reopen is simplified.** 3e reopens USDT and WETH and restores their LTV. After unfreezing, Aave restored LTV
@@ -179,7 +185,8 @@ All times are UTC and come from the block timestamps.
 
 ## Results from our runs
 
-The forks at a fixed block give the same numbers every time. The drill forks the latest block, so its numbers change.
+Numbers marked "about" move a little between runs, because interest accrues with each environment's clock. The drill
+forks the latest block, so its numbers change with the chain.
 
 - **1a drill.** Ethereum: 68 reserves, 32 to freeze, 36 frozen already, frozen in 3 Safe transactions. Arbitrum: 20
   reserves, 10 to freeze, 1 Safe transaction. After the freeze, supply and borrow revert with `ReserveFrozen`, and
@@ -192,8 +199,7 @@ The forks at a fixed block give the same numbers every time. The drill forks the
     `SupplyCapExceeded`, and 3,271 WETH goes out.
   - The revenue-bounded proposal isn't modeled, because the thread gives no formula.
 - **1c reachable capacity.** With 1.1B USDT in hand, the loop stops on the USDT supply cap with **about 232,690 WETH**
-  (~$525M) out. With the 30 Oct caps it stops on the WETH borrow cap at about 43,700 WETH (43,688 to 43,750 across
-  our runs: interest accrues with the environment's clock, so the room under the cap moves a little).
+  (~$525M) out. With the 30 Oct caps it stops on the WETH borrow cap at about 43,700 WETH.
 - **2a watch.** It alerts in the delegation's own block. With no response, Binance 14 keeps 1 ETH after sweep 1.
   If the halt and the revoke land before sweep 1 (17 blocks, 3.4 minutes), it keeps 167,445 ETH. The real revoke
   took 3h49m.
@@ -201,8 +207,9 @@ The forks at a fixed block give the same numbers every time. The drill forks the
   12 blocks later, the exploiter's borrows revert with `ReserveFrozen`, and **0 WETH** goes out. The real first
   freeze came at 21:47:23.
 - **3a to 3f.** These are on one fork:
-  - Exposure: $44.6M of debt against $60.0M of USDT, HF 1.0496. No other cluster address has a position.
-  - Leaving the position open for 30 days barely moves it (HF 1.051).
+  - Exposure: about $44.6M of debt against $60.0M of USDT, health factor about 1.05. No other cluster address has a
+    position.
+  - Leaving the position open for 30 days barely moves it (health factor still about 1.05).
   - With ETH +3.9%, one liquidation halves the debt.
   - Tether blacklisting the exploiter doesn't stop their Aave withdraw. Blacklisting aUSDT makes the liquidation paid
     in USDT revert, while the liquidation paid in aUSDT works.
