@@ -1,13 +1,27 @@
 # Binance 7702 incident showcase
 
-On 29 October 2026 an EIP-7702 delegation was signed for one of Binance's hot wallets. According to Binance, an
-attacker had gained unauthorized access to its internal wallet signing service, and parts of how are still
-unexplained. Four minutes later the wallet was swept of 167,464 ETH. Within the hour, part of the stolen USDT was
-posted on Aave V3 as collateral to borrow 19,762 WETH, before Aave froze its markets.
+How preparation, detection and reaction procedures shorten the time between an attack and the response, and how much
+that limits the loss. The test case is a real incident: the Binance hot wallet drain through an EIP-7702 delegation on
+29 October 2026, and the Aave borrowing that followed.
 
-This repo replays that day on [Tenderly Virtual Environments](https://docs.tenderly.co/virtual-environments/overview),
-forked from mainnet at the blocks where it happened. At each point it asks three questions. What could have been
-ready? What would have fired? What happens when someone acts?
+The procedures don't stop the attack itself. They make the teams faster once it starts. With hindsight, on the same
+transactions:
+
+| Procedure | What happened | With the procedure |
+|---|---|---|
+| Watch your hot wallets for delegations, revoke at the alert | Revoke 3h49m after the delegation, 167,464 ETH gone in sweep 1 | Alert in the delegation's block, 167,445 ETH kept if the revoke lands before sweep 1 (3.4 minutes) |
+| Alert on the attacker's addresses, freeze bundle pre-signed | First Aave freeze 49 minutes after the first supply, 19,762 WETH borrowed | Freeze 12 blocks after the alert, 0 WETH borrowed |
+| Borrow limits tested ahead of time | 19,762 WETH borrowed | Each of four rules cuts it, two to 0 |
+
+Each row is a demo that runs on [Tenderly Virtual Environments](https://docs.tenderly.co/virtual-environments/overview),
+forked from mainnet at the blocks where it happened. You can point the demos at your own wallets and markets.
+
+## The incident
+
+According to Binance, an attacker gained unauthorized access to its internal wallet signing service, and parts of how
+are still unexplained. An EIP-7702 delegation was signed for one of its hot wallets, and 3.4 minutes later the wallet
+was swept of 167,464 ETH. Within the hour, part of the stolen USDT was posted on Aave V3 as collateral to borrow
+19,762 WETH, before Aave froze its markets.
 
 ## Incident response in three stages
 
@@ -36,30 +50,30 @@ flowchart LR
   D -- "alert" --> R
 ```
 
-Each box is a step you can run here, with one demo per stage. What Reaction teaches feeds back into Preparation.
+Each box is a procedure you can rehearse here, with one demo per stage. What Reaction teaches feeds back into
+Preparation.
 
-### 1. Preparation: what could have been ready
+### 1. Preparation: what to have ready
 
-The freeze drill runs on today's chain. The rule tests and the capacity sizing use this incident's transactions with
-hindsight, as the known attack pattern a protocol would test against before the next incident.
+Work done before an incident, so that at the alert the response only needs signatures.
 
-- **Freeze drill.** The guardian's emergency freeze is rehearsed on a fork of the current chain, on Ethereum and
-  Arbitrum. The result is a tested bundle of Safe transactions that is ready to sign.
-- **Risk rules.** Four borrow limits and caps, based on proposals from Aave's forum, are replayed against the
-  exploiter's real transactions. Each one cuts the 19,762 WETH, and two cut it to zero.
-- **Reachable capacity.** With the USDT that was still unfrozen, the caps of that day allowed up to about 232,690 WETH
-  of borrowing. This is an upper bound.
+- **Freeze drill.** Rehearse the guardian's emergency freeze on a fork of today's chain, on Ethereum and Arbitrum. The
+  result is a tested bundle of Safe transactions, ready to sign.
+- **Risk rules.** Test borrow limits and caps against a known attack pattern before they are needed. Here, four rules
+  based on proposals from Aave's forum are replayed against the exploiter's real transactions.
+- **Worst case.** Size what an attacker could reach. With the USDT that was still unfrozen, the caps of that day
+  allowed up to about 232,690 WETH of borrowing. This is an upper bound.
 
-### 2. Detection: what would have fired
+### 2. Detection: alerts early enough to act on
 
-- **Delegation watch (exchange side).** A per-block check flags the hot wallet's delegation in the same block it
-  lands. Sweep 1 came 3.4 minutes later. Acting in that window keeps 167,445 ETH in the wallet. The real revoke took
-  almost four hours.
+- **Delegation watch (exchange side).** A per-block check flags an unexpected delegation on your own hot wallets in the
+  block it lands. Here that left 3.4 minutes before sweep 1. The real revoke took almost four hours.
 - **Cluster alert (protocol side).** An alert on addresses from the attacker's fund flow fires on the exploiter's
-  first Aave deposit. If the freeze bundle is pre-signed, it lands before any borrow, and 0 WETH goes out instead of
-  19,762.
+  first Aave deposit. With the freeze bundle from Preparation pre-signed, the freeze lands before any borrow.
 
 ### 3. Reaction: the runbook as code
+
+The steps after the alert, each checked on a fork before anyone runs it for real.
 
 - **Contain:** freeze the affected markets and confirm that repay, withdraw and liquidation still work.
 - **Assess:** $44.6M of debt against $60M of USDT at health factor 1.05, with four ways to handle the position
@@ -69,10 +83,24 @@ hindsight, as the known attack pattern a protocol would test against before the 
 - **Recover:** checks before reopening flag the exploiter's borrow power, and one address's coverage is followed
   through every step.
 
+## Use it on your own setup
+
+The demos default to this incident. Point them at your own setup to rehearse the same procedures:
+
+| Procedure | Setting |
+|---|---|
+| Delegation watch on your hot wallets | `HOT_WALLETS`, and your accepted delegates in `DELEGATE_ALLOWLIST` |
+| Send the alert to your own tools | `SIGNER_HALT_WEBHOOK`, `PAGERDUTY_ROUTING_KEY`, `SLACK_WEBHOOK` |
+| Cluster alert on your own address list | `CLUSTER_FILE`, a CSV with the address in the first column |
+| Follow your own wallet or vault through the reaction | `--address 0x...` |
+
+Every setting and flag is in the [case README](examples/incident-cases/binance-7702/README.md).
+
 ## What the replay assumes
 
 The replay shows what was possible, not what happened. The response in 2a lands within minutes. In 2b the freeze
-bundle is pre-signed and the blocklist already has the exploiter. The capacity in 1c is an upper bound. The replay covers Aave V3 on Ethereum and Arbitrum only. The full list is in the
+bundle is pre-signed and the blocklist already has the exploiter. The capacity in 1c is an upper bound. The replay
+covers Aave V3 on Ethereum and Arbitrum only. The full list is in the
 [case README](examples/incident-cases/binance-7702/README.md#what-the-replay-assumes).
 
 ## Run it
