@@ -1,5 +1,5 @@
 // 1b · Param scenarios, the forum proposals as rules. Replay the exploiter's five real Aave transactions, at their real
-// times, on a fork taken before the first one (fork 26,300,936, the state at the end of 26,300,935): once with no rule,
+// times, on a fork taken before the first one (fork 26,300,935, the state at the end of that block): once with no rule,
 // then once per rule, with evm_revert back to the same snapshot before each (--separate: one environment per rule).
 //   policy rules    the script evaluates them before each transaction and doesn't send what they block
 //   on-chain rules  an Aave parameter set as the risk admin before the replay; the transaction reverts on the fork

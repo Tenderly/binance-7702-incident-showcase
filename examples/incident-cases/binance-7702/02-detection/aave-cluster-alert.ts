@@ -1,6 +1,6 @@
 // 2b · Aave cluster alert. Two parts:
 //
-// Local replay. Fork before the exploiter's first supply (fork 26,300,936), replay their five real transactions at
+// Local replay. Fork before the exploiter's first supply (fork 26,300,935), replay their five real transactions at
 // their real times, and check each transaction's sender against cluster.csv. On the first match the handler runs the
 // freeze bundle as the guardian Safe in the next block: the drill's bundle from 01-preparation/out/drill/1.json when it
 // exists, else the reserves in shared/aave.json, always checked against the fork's live list. Then the rest of the

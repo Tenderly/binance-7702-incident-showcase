@@ -79,7 +79,7 @@ export const forkOf = (env: Environment, net: Network): Fork => {
 export async function forkEthereum(label: string, slug: string, block: number, chainId = 73571): Promise<Fork> {
   const env = await newEnvironment(label, slug, [{ networkId: 1, chainId, block }]);
   const f = forkOf(env, env.networks[0]);
-  log.ok(`environment ${env.slug}, fork ${num(f.net.forkBlock)} (state at the end of ${num(f.net.forkBlock - 1)}), chain id ${f.net.chainId}`);
+  log.ok(`environment ${env.slug}, fork ${num(f.net.forkBlock)} (state at the end of that block), chain id ${f.net.chainId}`);
   return f;
 }
 

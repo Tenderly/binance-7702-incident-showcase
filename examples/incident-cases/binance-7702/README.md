@@ -1,8 +1,8 @@
 # Binance 7702 incident
 
-On 29 October 2026 an attacker got unauthorized access to Binance's internal wallet signing service and used it to
-sign an [EIP-7702](https://eips.ethereum.org/EIPS/eip-7702) authorization for the Binance 14 hot wallet. Binance's root
-cause report leaves parts of the access path unexplained. The authorization delegated the hot wallet to the attacker's
+On 29 October 2026 an [EIP-7702](https://eips.ethereum.org/EIPS/eip-7702) authorization was signed for the Binance 14
+hot wallet. According to Binance, an attacker had gained unauthorized access to its internal wallet signing service and
+used it to sign the authorization. Binance's root cause report leaves parts of the access path unexplained. The authorization delegated the hot wallet to the attacker's
 own contract, and the attacker swept it. Part of the
 stolen USDT went into Aave V3 as collateral for 19,762 WETH before Tether and Aave's guardian reacted.
 
@@ -23,6 +23,9 @@ own instead, so every branch keeps its transactions and links.
 
 ## What the replay assumes
 
+- **1c is an upper bound.** The demo hands the hub's USDT to the exploiter with a cheat code. A real attacker would
+  have had to move it and run the whole supply and borrow loop before Tether blacklisted the hub at 21:01:35, 36
+  seconds after the fork block.
 - **2a assumes the revoke lands before sweep 1,** 17 blocks (3m24s) after the delegation. The real revoke came at
   30 Oct 00:10:35, 3h49m after the delegation. Binance said its MPC setup had no single key to revoke with quickly.
 - **2a runs the watch on the fork, not live.** The watch is `checkDelegation`, a per-block check with no imports:
@@ -31,6 +34,9 @@ own instead, so every branch keeps its transactions and links.
   no alert type watches a code change, and the delegation was sent by the attacker, not by the hot wallet.
 - **2b assumes the freeze bundle is pre-signed and ready,** so it lands 12 blocks after the alert. The real first
   freeze came at 21:47:23, 49 minutes after the exploiter's first supply.
+- **2b assumes the blocklist is current.** The exploiter joins the cluster at 20:53:59, when it receives 3,552 ETH
+  from the hop. The alert catches the first supply at 20:57:59 only if someone adds the exploiter to the blocklist in
+  those 4 minutes.
 - **The replay covers Aave V3 on Ethereum and Arbitrum only.** The real freeze covered 175 V3 reserves on 16 networks
   and 117 V4 reserves on 4 networks.
 - **The reopen is simplified.** 3e reopens USDT and WETH and restores their LTV. After unfreezing, Aave restored LTV
@@ -171,15 +177,16 @@ All times are UTC and come from the block timestamps.
 | 30 Oct 11:20:11 | 26,305,233 | The risk steward lowers borrow caps (WETH, USDT, USDC and others) | Reaction |
 | 4 Nov 14:49:23 | 26,342,152 | The exploiter's position is liquidated: 9,884 WETH repaid, 24.38M USDT seized | Reaction |
 
-**Fork blocks.** An environment forked at block N holds the state at the end of block N − 1. The demos fork at:
+**Fork blocks.** An environment forked at block N holds the state at the end of block N. To replay the transactions of block N, the demos fork at N − 1:
 
-- 26,300,753, before the delegation
-- 26,300,936, before the first exploiter supply
-- 26,300,952, right after the last borrow
+- 26,300,752, before the delegation (block 26,300,753)
+- 26,300,935, before the first exploiter supply (block 26,300,936)
+- 26,300,951, right after the last borrow (block 26,300,951)
 
 ## Results from our runs
 
-The forks at a fixed block give the same numbers every time. The drill forks the latest block, so its numbers change.
+Numbers marked "about" move a little between runs, because interest accrues with each environment's clock. The drill
+forks the latest block, so its numbers change with the chain.
 
 - **1a drill.** Ethereum: 68 reserves, 32 to freeze, 36 frozen already, frozen in 3 Safe transactions. Arbitrum: 20
   reserves, 10 to freeze, 1 Safe transaction. After the freeze, supply and borrow revert with `ReserveFrozen`, and
@@ -191,10 +198,8 @@ The forks at a fixed block give the same numbers every time. The drill forks the
   - Supply growth capped at 1% an hour, set as an on-chain supply cap: the second supply reverts with
     `SupplyCapExceeded`, and 3,271 WETH goes out.
   - The revenue-bounded proposal isn't modeled, because the thread gives no formula.
-- **1c reachable capacity.** With 1.1B USDT in hand, the loop stops on the USDT supply cap with **232,682 WETH**
-  (~$525M) out. With the 30 Oct caps it stops on the WETH borrow cap at about 46,000 WETH (46,276 after a revert,
-  44,532 on a separate environment: interest accrues with the environment's clock, so the room under the cap moves a
-  little).
+- **1c reachable capacity.** With 1.1B USDT in hand, the loop stops on the USDT supply cap with **about 232,690 WETH**
+  (~$525M) out. With the 30 Oct caps it stops on the WETH borrow cap at about 43,700 WETH.
 - **2a watch.** It alerts in the delegation's own block. With no response, Binance 14 keeps 1 ETH after sweep 1.
   If the halt and the revoke land before sweep 1 (17 blocks, 3.4 minutes), it keeps 167,445 ETH. The real revoke
   took 3h49m.
@@ -202,8 +207,9 @@ The forks at a fixed block give the same numbers every time. The drill forks the
   12 blocks later, the exploiter's borrows revert with `ReserveFrozen`, and **0 WETH** goes out. The real first
   freeze came at 21:47:23.
 - **3a to 3f.** These are on one fork:
-  - Exposure: $44.6M of debt against $60.0M of USDT, HF 1.0496. No other cluster address has a position.
-  - Leaving the position open for 30 days barely moves it (HF 1.051).
+  - Exposure: about $44.6M of debt against $60.0M of USDT, health factor about 1.05. No other cluster address has a
+    position.
+  - Leaving the position open for 30 days barely moves it (health factor still about 1.05).
   - With ETH +3.9%, one liquidation halves the debt.
   - Tether blacklisting the exploiter doesn't stop their Aave withdraw. Blacklisting aUSDT makes the liquidation paid
     in USDT revert, while the liquidation paid in aUSDT works.
@@ -249,6 +255,7 @@ The forks at a fixed block give the same numbers every time. The drill forks the
 
 ## Sources
 
+- [Binance, 29 October Security Incident: Initial Findings and Response Update](https://x.com/binance/article/2117626126214504729)
 - [Aave governance, Binance hot wallet exploit, Aave's response](https://governance.aave.com/t/binance-hot-wallet-exploit-aaves-response/25954)
 - [drk.vc, How Binance 14 was emptied through an EIP-7702 delegation](https://drk.vc/news/binance-14-eip-7702-drain)
 - [Elliptic, The largest theft in history](https://www.elliptic.co/insights/binance-largest-hack-in-history/)

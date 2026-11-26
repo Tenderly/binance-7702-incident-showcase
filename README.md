@@ -1,8 +1,9 @@
 # Binance 7702 incident showcase
 
-On 29 October 2026 an attacker got into Binance's wallet signing service and used it to sign an EIP-7702 delegation
-for one of Binance's hot wallets. Four minutes later the wallet was swept of 167,464 ETH. Within the hour, part of
-the stolen USDT was posted on Aave V3 as collateral to borrow 19,762 WETH, before Aave froze its markets.
+On 29 October 2026 an EIP-7702 delegation was signed for one of Binance's hot wallets. According to Binance, an
+attacker had gained unauthorized access to its internal wallet signing service, and parts of how are still
+unexplained. Four minutes later the wallet was swept of 167,464 ETH. Within the hour, part of the stolen USDT was
+posted on Aave V3 as collateral to borrow 19,762 WETH, before Aave froze its markets.
 
 This repo replays that day on [Tenderly Virtual Environments](https://docs.tenderly.co/virtual-environments/overview),
 forked from mainnet at the blocks where it happened. At each point it asks three questions. What could have been
@@ -46,8 +47,8 @@ hindsight, as the known attack pattern a protocol would test against before the 
   Arbitrum. The result is a tested bundle of Safe transactions that is ready to sign.
 - **Risk rules.** Four borrow limits and caps, based on proposals from Aave's forum, are replayed against the
   exploiter's real transactions. Each one cuts the 19,762 WETH, and two cut it to zero.
-- **Reachable capacity.** With the USDT that was still unfrozen, the attacker could have borrowed up to 232,689 WETH
-  under the caps of that day.
+- **Reachable capacity.** With the USDT that was still unfrozen, the caps of that day allowed up to about 232,690 WETH
+  of borrowing. This is an upper bound.
 
 ### 2. Detection: what would have fired
 
@@ -70,8 +71,8 @@ hindsight, as the known attack pattern a protocol would test against before the 
 
 ## What the replay assumes
 
-The replay shows what was possible, not what happened. The response in 2a lands within minutes, and the freeze
-bundle in 2b is pre-signed. The replay covers Aave V3 on Ethereum and Arbitrum only. The full list is in the
+The replay shows what was possible, not what happened. The response in 2a lands within minutes. In 2b the freeze
+bundle is pre-signed and the blocklist already has the exploiter. The capacity in 1c is an upper bound. The replay covers Aave V3 on Ethereum and Arbitrum only. The full list is in the
 [case README](examples/incident-cases/binance-7702/README.md#what-the-replay-assumes).
 
 ## Run it
@@ -92,6 +93,13 @@ are in the [case README](examples/incident-cases/binance-7702/README.md).
 
 - [Case README](examples/incident-cases/binance-7702/README.md): the timeline, every step's results, flags and config
 - [AGENTS.md](AGENTS.md): for AI coding agents setting this up or changing it
+
+## Disclaimer
+
+This is an independent educational replay by Tenderly of public on-chain data and public reports. It is not affiliated
+with, endorsed by or reviewed by Binance, Aave, Tether or any other party named here, and their names belong to their
+owners. The replay shows what was possible with hindsight. It is not a statement about what any party should have done,
+and it is not security advice. The root cause of the incident is unconfirmed and the loss figures differ between sources.
 
 ## License
 

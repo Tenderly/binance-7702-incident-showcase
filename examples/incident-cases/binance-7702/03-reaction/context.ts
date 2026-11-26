@@ -1,4 +1,4 @@
-// What the Act 3 steps share: the main fork (26,300,952, right after the exploiter's last borrow), the address
+// What the Act 3 steps share: the main fork (26,300,951, right after the exploiter's last borrow), the address
 // 3f follows, and the freeze, run once and reused by the steps that need it.
 import { getAddress } from "ethers";
 import * as log from "./lib/log.js";

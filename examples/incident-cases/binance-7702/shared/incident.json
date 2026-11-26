@@ -1,10 +1,10 @@
 {
-  "note": "The Binance 14 EIP-7702 incident of 29 October 2026. Public Ethereum mainnet data: addresses, blocks and the transactions the demos replay. Fork rule: an environment forked at block N holds the state at the end of block N - 1.",
+  "note": "The Binance 14 EIP-7702 incident of 29 October 2026. Public Ethereum mainnet data: addresses, blocks and the transactions the demos replay. Fork rule: an environment forked at block N holds the state at the end of block N, so to replay the transactions of block N, fork at N - 1.",
   "network": 1,
   "forkCheck": {
-    "note": "npm run doctor forks here and reads this nonce. A fork at block N holds the state at the end of N - 1, so this is Binance 14's nonce before its own transfer at index 133 of block 26,300,753.",
+    "note": "npm run doctor forks here and reads this nonce. A fork at block N holds the state at the end of N, so this is Binance 14's nonce at the end of block 26,300,752, before its own transfer at index 133 of block 26,300,753.",
     "networkId": 1,
-    "block": 26300753,
+    "block": 26300752,
     "address": "0x28C6c06298d514Db089934071355E5743bf21d60",
     "nonce": 18914808
   },
@@ -30,10 +30,10 @@
     "binanceRevokes": 26301896
   },
   "forks": {
-    "beforeDelegation": 26300753,
-    "beforeExploiter": 26300936,
-    "atFirstAlert": 26300937,
-    "afterLastBorrow": 26300952
+    "beforeDelegation": 26300752,
+    "beforeExploiter": 26300935,
+    "atFirstAlert": 26300936,
+    "afterLastBorrow": 26300951
   },
   "usdtBlacklistSlot": 6,
   "wethBorrowedBefore": "1413000000000000000000",
