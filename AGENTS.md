@@ -52,9 +52,9 @@ conditions in them ("if the revoke lands…", "if the freeze bundle is pre-signe
 listed under "What the replay assumes" in the case README:
 
 ```txt
-01  RESULT  PASS   drill 2 of 2 networks   4 of 4 rules cut the 19,762 WETH   29 Oct caps 232,689 WETH (USDT supply cap), 30 Oct caps 46,276 WETH (WETH borrow cap)
+01  RESULT  PASS   drill 2 of 2 networks   4 of 4 rules cut the 19,762 WETH   29 Oct caps 232,690 WETH (USDT supply cap), 30 Oct caps 43,688 WETH (WETH borrow cap)
 02  RESULT  PASS   watch alerts in the delegation block; Binance 14 keeps 1 ETH without a response, 167,445 if the revoke lands before sweep 1 (3.4 min)   cluster alert at 20:57:59; if the freeze bundle is pre-signed, 0 WETH out
-03  RESULT  PASS   32 reserves frozen   exposure $44,636,281   4 options for the position compared   exit race ends at 100.0% used   reopen checks flag the exploiter   0x4D4318…'s withdraw(max) reverts after the exit race
+03  RESULT  PASS   32 reserves frozen   exposure $44,638,188   4 options for the position compared   exit race ends at 100.0% used   reopen checks flag the exploiter   0x4D4318…'s withdraw(max) reverts after the exit race
 ```
 
 ## Read results

@@ -47,7 +47,7 @@ hindsight, as the known attack pattern a protocol would test against before the 
   Arbitrum. The result is a tested bundle of Safe transactions that is ready to sign.
 - **Risk rules.** Four borrow limits and caps, based on proposals from Aave's forum, are replayed against the
   exploiter's real transactions. Each one cuts the 19,762 WETH, and two cut it to zero.
-- **Reachable capacity.** With the USDT that was still unfrozen, the attacker could have borrowed up to 232,689 WETH
+- **Reachable capacity.** With the USDT that was still unfrozen, the attacker could have borrowed up to about 232,690 WETH
   under the caps of that day.
 
 ### 2. Detection: what would have fired

@@ -191,10 +191,9 @@ The forks at a fixed block give the same numbers every time. The drill forks the
   - Supply growth capped at 1% an hour, set as an on-chain supply cap: the second supply reverts with
     `SupplyCapExceeded`, and 3,271 WETH goes out.
   - The revenue-bounded proposal isn't modeled, because the thread gives no formula.
-- **1c reachable capacity.** With 1.1B USDT in hand, the loop stops on the USDT supply cap with **232,682 WETH**
-  (~$525M) out. With the 30 Oct caps it stops on the WETH borrow cap at about 46,000 WETH (46,276 after a revert,
-  44,532 on a separate environment: interest accrues with the environment's clock, so the room under the cap moves a
-  little).
+- **1c reachable capacity.** With 1.1B USDT in hand, the loop stops on the USDT supply cap with **about 232,690 WETH**
+  (~$525M) out. With the 30 Oct caps it stops on the WETH borrow cap at about 43,700 WETH (43,688 to 43,750 across
+  our runs: interest accrues with the environment's clock, so the room under the cap moves a little).
 - **2a watch.** It alerts in the delegation's own block. With no response, Binance 14 keeps 1 ETH after sweep 1.
   If the halt and the revoke land before sweep 1 (17 blocks, 3.4 minutes), it keeps 167,445 ETH. The real revoke
   took 3h49m.
